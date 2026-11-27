@@ -120,8 +120,12 @@ def _message_authenticator(raw: bytes, offset: int, secret: bytes) -> bytes:
 
 def verify_message_authenticator(raw: bytes, secret: bytes, value: bytes) -> bool:
     i = 20
-    while i < len(raw):
+    # percorre os atributos com limites defensivos (alen>=2, dentro do pacote)
+    # para nunca rebentar nem entrar em ciclo, mesmo num pacote malformado
+    while i + 2 <= len(raw):
         atype, alen = raw[i], raw[i + 1]
+        if alen < 2 or i + alen > len(raw):
+            break
         if atype == ATTR_MESSAGE_AUTHENTICATOR:
             expected = _message_authenticator(raw, i, secret)
             return hmac.compare_digest(expected, value)
@@ -225,6 +229,17 @@ def handle_request(data: bytes, src_ip: str, clients: dict[str, bytes], service,
         attr.setdefault(t, v)
 
     has_ma = ATTR_MESSAGE_AUTHENTICATOR in attr
+    # Mitigação CVE-2024-3596 (BlastRADIUS): opcionalmente exigir o
+    # Message-Authenticator (HMAC) em TODOS os Access-Request, fechando o
+    # ataque de forja via colisão do Response Authenticator (MD5). Desligado
+    # por omissão para compatibilidade; o FortiGate suporta-o. Ligar com
+    # RADIUS_REQUIRE_MESSAGE_AUTHENTICATOR=1 no ambiente do servidor.
+    if os.getenv("RADIUS_REQUIRE_MESSAGE_AUTHENTICATOR") == "1" and not has_ma:
+        uname = attr.get(ATTR_USER_NAME, b"").decode("utf-8", "replace").strip() or None
+        log.warning("Access-Request sem Message-Authenticator recusado de %s", src_ip)
+        service.log_event("radius", "fail", uname, src_ip,
+                          "Message-Authenticator em falta (exigido por política)")
+        return None
     if has_ma and not verify_message_authenticator(data, secret, attr[ATTR_MESSAGE_AUTHENTICATOR]):
         log.warning("Message-Authenticator inválido de %s", src_ip)
         return None

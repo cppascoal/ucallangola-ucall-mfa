@@ -56,6 +56,16 @@ def test_single_rejects_short_password(svc):
     assert not svc.verify_login_single("cesar", "123")
 
 
+def test_single_accepts_password_plus_recovery_code(svc):
+    # os códigos de recuperação têm 16 caracteres (token_hex(8) em maiúsculas);
+    # o modo single tem de os aceitar colados à palavra-passe (regressão: antes
+    # o parser tirava só 8 e a recuperação nunca funcionava em IPsec)
+    codes = svc.totp_confirm("u1", pyotp.TOTP(svc._totp_secret).now())
+    assert len(codes[0]) == 16
+    assert svc.verify_login_single("cesar", PRIMARY + codes[0])
+    assert not svc.verify_login_single("cesar", PRIMARY + codes[0])  # uso único
+
+
 def test_single_wrong_password_does_not_consume_code(svc):
     code = pyotp.TOTP(svc._totp_secret).now()
     svc.verify_login_single("cesar", "errada" + code)
@@ -99,6 +109,21 @@ def test_challenge_mode_is_default_and_unchanged(svc):
 def test_invalid_mode_rejected(svc):
     with pytest.raises(MfaError):
         svc.add_nas("X", "10.9.9.9", SECRET, mode="inventado")
+
+
+def test_requires_message_authenticator_when_enforced(svc, monkeypatch):
+    # com a política ligada, um Access-Request sem Message-Authenticator é
+    # descartado (mitigação CVE-2024-3596 / BlastRADIUS)
+    svc.add_nas("IPsec", "10.2.0.1", SECRET, mode="single")
+    store = radius.ChallengeStore()
+    code = pyotp.TOTP(svc._totp_secret).now()
+    monkeypatch.setenv("RADIUS_REQUIRE_MESSAGE_AUTHENTICATOR", "1")
+    assert radius.handle_request(request("cesar", PRIMARY + code), "10.2.0.1", {}, svc, store) is None
+    # sem a política, o mesmo pedido (sem MA) continua a ser aceite
+    monkeypatch.delenv("RADIUS_REQUIRE_MESSAGE_AUTHENTICATOR", raising=False)
+    fresh = pyotp.TOTP(svc._totp_secret).now()
+    resp = radius.handle_request(request("cesar", PRIMARY + fresh), "10.2.0.1", {}, svc, store)
+    assert resp[0] == radius.ACCESS_ACCEPT
 
 
 # ---------- API ----------

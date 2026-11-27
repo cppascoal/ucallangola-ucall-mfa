@@ -117,6 +117,11 @@ NAS_MODES = ("challenge", "single")
 # métodos de segundo fator que o administrador pode desativar (TOTP é sempre permitido)
 DEFAULT_POLICIES = {"allow_sms": True, "allow_security_questions": True}
 
+# Um código de recuperação é token_hex(8) em maiúsculas = 16 hex (ver
+# _regenerate_recovery). Usado no modo single/IPsec para separar palavra-passe
+# do código colado. Case-insensitive porque recovery_verify normaliza em upper.
+_RECOVERY_TAIL_RE = re.compile(r"(?i)^[0-9a-f]{16}$")
+
 
 def _csv_safe(value) -> str:
     """Evita injeção de fórmulas ao abrir o CSV no Excel."""
@@ -604,16 +609,18 @@ class MfaService:
 
         Formato: <palavra-passe><código>
           - código de 6 dígitos (TOTP ou SMS), ou
-          - código de recuperação de 8 caracteres (sempre com letras).
+          - código de recuperação de 16 caracteres hex (os últimos 6 nunca são
+            todos dígitos, por isso não colidem com o ramo dos 6 dígitos).
         Só o código TOTP ou um SMS já pedido na página web funcionam aqui,
         porque não há desafio para pedir um SMS novo."""
         user = self.find_by_username(username)
         if user is None or not password:
             return False
+        # 6 dígitos (TOTP/SMS) tem prioridade; um TOTP colado é sempre lido como 6.
         if len(password) > 6 and password[-6:].isdigit():
             n = 6
-        elif len(password) > 8:
-            n = 8
+        elif len(password) > 16 and _RECOVERY_TAIL_RE.match(password[-16:]):
+            n = 16
         else:
             return False
         primary_pwd, otp = password[:-n], password[-n:]
