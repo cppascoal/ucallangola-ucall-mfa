@@ -1,0 +1,30 @@
+certs/
+.admin_key
+mfa.db
+server.log
+mfa.env
+ucall-mfa.exe
+*.exe
+dist/
+build/
+*.spec
+# segredos / dados / artefactos adicionais
+*.db
+*.env
+*.key
+.admin_key
+.env
+.env.local
+logs/
+*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+certs/
+*.pem
+
+# artefactos de compilacao (agente Windows)
+*.obj
+*.lib
+*.exp

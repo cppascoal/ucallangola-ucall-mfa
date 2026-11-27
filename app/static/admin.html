@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UCALL MFA — Consola</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='none' stroke='%23e4572e' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+  :root { --accent:#e4572e; --side:#1f2a36; --side-hover:#2b3947; --bg:#f4f6f8;
+          --card:#fff; --text:#2d3640; --muted:#6b7785; --line:#e3e7ec; --ok:#1f9d55; --warn:#c27803; --bad:#d64545; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#121820; --card:#1a232d; --text:#e6ebf0; --muted:#97a3b0; --line:#2a3541; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { height:56px; background:var(--card); border-bottom:1px solid var(--line); display:flex; align-items:center; padding:0 16px; gap:12px; position:sticky; top:0; z-index:2; }
+  .logo { width:30px; height:30px; border-radius:50%; border:4px solid var(--accent); }
+  .brand { font-weight:700; font-size:18px; }
+  .brand small { color:var(--muted); font-weight:400; font-size:12px; margin-left:6px; }
+  .layout { display:flex; min-height:calc(100vh - 56px); }
+  nav { width:230px; background:var(--side); color:#dfe6ee; padding:8px 0; flex-shrink:0; }
+  nav .section { padding:14px 18px 6px; font-size:12px; color:#8a97a6; text-transform:uppercase; letter-spacing:.05em; }
+  nav a { display:flex; align-items:center; gap:10px; padding:10px 18px; color:#dfe6ee; text-decoration:none; font-size:14px; border-left:3px solid transparent; }
+  nav a:hover { background:var(--side-hover); }
+  nav a.active { background:var(--side-hover); border-left-color:var(--accent); color:#fff; font-weight:600; }
+  nav a.soon { opacity:.55; }
+  .tag { margin-left:auto; font-size:10px; background:#2f6fed; color:#fff; border-radius:8px; padding:1px 6px; white-space:nowrap; }
+  main { flex:1; padding:24px; min-width:0; }
+  h1 { font-size:22px; margin:0 0 16px; font-weight:600; }
+  h2 { font-size:17px; margin:0 0 12px; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  .card p { color:var(--muted); font-size:14px; line-height:1.45; margin:6px 0 14px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+  .stat .n { font-size:26px; font-weight:700; }
+  .stat .l { color:var(--muted); font-size:13px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 14px; font-size:14px; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button.danger { background:var(--bad); }
+  button:disabled { opacity:.5; cursor:default; }
+  input { padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); font-size:14px; width:100%; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); font-size:14px; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
+  td .actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .pill { font-size:12px; border-radius:10px; padding:2px 8px; }
+  .on { background:rgba(31,157,85,.15); color:var(--ok); }
+  .off { background:rgba(107,119,133,.15); color:var(--muted); }
+  .toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; gap:10px; flex-wrap:wrap; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; align-items:end; }
+  .msg { font-size:14px; margin-top:8px; }
+  .msg.err { color:var(--bad); } .msg.ok { color:var(--ok); }
+  code { background:var(--bg); padding:2px 6px; border-radius:4px; word-break:break-all; font-size:13px; }
+  #login { max-width:380px; margin:12vh auto; }
+  .hidden { display:none !important; }
+  @media (max-width: 760px) {
+    .layout { flex-direction:column; }
+    nav { width:100%; display:flex; overflow-x:auto; padding:0; }
+    nav .section { display:none; }
+    nav a { border-left:0; border-bottom:3px solid transparent; white-space:nowrap; }
+    nav a.active { border-bottom-color:var(--accent); }
+    main { padding:16px; }
+    table { display:block; overflow-x:auto; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <div class="brand">UCALL MFA <small>Consola de administração</small></div>
+  <div style="margin-left:auto" id="session"></div>
+</header>
+
+<div id="login" class="card hidden">
+  <h2>Entrar</h2>
+  <p style="color:var(--muted);font-size:14px">Introduza a chave de API de administração (ADMIN_API_KEY).</p>
+  <label>Chave de API<input id="key-input" type="password" autocomplete="off"></label>
+  <button id="login-btn">Entrar</button>
+  <div id="login-msg" class="msg err"></div>
+</div>
+
+<div id="app" class="layout hidden">
+  <nav>
+    <div class="section">Painel</div>
+    <a href="#dashboard" data-view="dashboard">Dashboard</a>
+    <a href="#start" data-view="start">Primeiros passos</a>
+    <div class="section">Configurar</div>
+    <a href="#idp" data-view="idp">Fontes de identidade</a>
+    <a href="#apps" data-view="apps">Aplicações</a>
+    <a href="#policies" data-view="policies">Políticas</a>
+    <div class="section">Personalização</div>
+    <a href="#custom-sms" data-view="custom-sms">Provedor SMS personalizado</a>
+    <a href="#twofa" data-view="twofa">Autenticação 2FA</a>
+    <a href="#radius" data-view="radius">RADIUS / VPN</a>
+    <a href="#agent" data-view="agent">Agente Windows</a>
+    <div class="section">Gerir</div>
+    <a href="#users" data-view="users">Utilizadores</a>
+    <a href="#groups" data-view="groups">Grupos</a>
+    <a href="#reports" data-view="reports">Relatórios</a>
+  </nav>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="v-dashboard" class="view">
+      <h1>Dashboard</h1>
+      <div class="stats">
+        <div class="card stat"><div class="n" id="s-total">–</div><div class="l">Utilizadores</div></div>
+        <div class="card stat"><div class="n" id="s-totp">–</div><div class="l">Com TOTP ativo</div></div>
+        <div class="card stat"><div class="n" id="s-none">–</div><div class="l">Sem 2FA</div></div>
+        <div class="card stat"><div class="n" id="s-sms">–</div><div class="l">SMS pendentes</div></div>
+      </div>
+      <h2>Começar em minutos</h2>
+      <div class="grid">
+        <div class="card"><h2>Adicionar utilizadores</h2><p>Criar e gerir utilizadores que vão usar o segundo fator.</p><button data-go="users">Abrir utilizadores</button></div>
+        <div class="card"><h2>Configurar 2FA</h2><p>Ativar TOTP (apps de autenticação) ou SMS para cada utilizador.</p><button data-go="twofa">Configurar</button></div>
+        <div class="card"><h2>Ligar um equipamento (RADIUS)</h2><p>VPNs e firewalls que pedem MFA por RADIUS. Ver a documentação do serviço.</p><button class="ghost" data-go="radius">Ver instruções</button></div>
+      </div>
+    </section>
+
+    <!-- Primeiros passos -->
+    <section id="v-start" class="view hidden">
+      <h1>Primeiros passos</h1>
+      <div class="card">
+        <ol style="line-height:1.8">
+          <li>Criar utilizadores em <a href="#users">Utilizadores</a> (nome, telemóvel).</li>
+          <li>Para cada utilizador, ativar o TOTP: a consola mostra o segredo e o URI para a app de autenticação.</li>
+          <li>Confirmar com o código da app; os códigos de recuperação aparecem uma única vez.</li>
+          <li>Para SMS, usar a ação "Enviar SMS" e introduzir o código recebido.</li>
+          <li>Ligar o equipamento ao RADIUS (porta 1812) com o segredo partilhado. O campo de palavra-passe é <code>palavra-passe&lt;código&gt;</code>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 2FA -->
+    <section id="v-twofa" class="view hidden">
+      <h1>Autenticação 2FA</h1>
+      <div class="grid">
+        <div class="card">
+          <h2>TOTP (apps de autenticação)</h2>
+          <p>Código de 6 dígitos gerado no telemóvel. Funciona com:</p>
+          <ul style="line-height:1.8;color:var(--muted);font-size:14px;margin:0 0 10px">
+            <li><strong style="color:var(--text)">Google Authenticator</strong></li>
+            <li><strong style="color:var(--text)">Microsoft Authenticator</strong></li>
+          </ul>
+          <p>Ative-o por utilizador na página Utilizadores, com o botão "Ativar TOTP". O utilizador lê o QR code ou introduz o segredo na app.</p>
+        </div>
+        <div class="card"><h2>SMS</h2><p>Código de uso único enviado por SMS através do gateway configurado (expira em 5 min, 5 tentativas).</p></div>
+        <div class="card"><h2>Códigos de recuperação</h2><p>10 códigos de uso único, gerados ao ativar o TOTP.</p></div>
+      </div>
+    </section>
+
+    <!-- RADIUS -->
+    <section id="v-radius" class="view hidden">
+      <h1>RADIUS / VPN</h1>
+      <div class="card">
+        <p style="color:var(--muted)">Configure o equipamento com: servidor RADIUS = IP deste servidor, porta 1812, segredo partilhado = valor de <code>RADIUS_CLIENTS</code>.</p>
+        <p style="color:var(--muted)">Campo de palavra-passe: <code>palavra-passe&lt;código&gt;</code>. A palavra-passe é validada no AD/LDAP configurado em <code>LDAP_URL</code>.</p>
+      </div>
+    </section>
+
+    <!-- Utilizadores -->
+    <section id="v-users" class="view hidden">
+      <div class="toolbar">
+        <h1 style="margin:0">Utilizadores</h1>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="ghost" id="ad-sync-btn">Sincronizar com AD</button>
+          <button id="new-user-btn">+ Novo utilizador</button>
+        </div>
+      </div>
+
+      <div id="new-user-panel" class="panel hidden">
+        <h2>Novo utilizador</h2>
+        <div class="row">
+          <label>ID<input id="nu-id"></label>
+          <label>Nome de utilizador<input id="nu-username"></label>
+          <label>Telemóvel (+244...)<input id="nu-phone"></label>
+          <div><button id="nu-save">Criar</button> <button class="ghost" id="nu-cancel">Cancelar</button></div>
+        </div>
+        <div id="nu-msg" class="msg"></div>
+      </div>
+
+      <div id="totp-panel" class="panel hidden"></div>
+
+      <div style="margin-bottom:12px"><input id="users-search" type="search" placeholder="Pesquisar por utilizador, nome, email ou telemóvel…" style="max-width:420px"></div>
+      <table>
+        <thead><tr><th>Utilizador</th><th>Nome</th><th>Email</th><th>Telemóvel</th><th>TOTP</th><th>Recuperação</th><th>SMS</th><th></th></tr></thead>
+        <tbody id="users-body"><tr><td colspan="6" style="color:var(--muted)">A carregar…</td></tr></tbody>
+      </table>
+      <div id="users-msg" class="msg"></div>
+    </section>
+
+    <!-- Grupos -->
+    <section id="v-groups" class="view hidden">
+      <div class="toolbar">
+        <h1 style="margin:0">Grupos</h1>
+        <button id="new-group-btn">+ Novo grupo</button>
+      </div>
+      <div id="new-group-panel" class="panel hidden">
+        <h2>Novo grupo</h2>
+        <div class="row">
+          <label>Nome<input id="ng-name"></label>
+          <label>Descrição<input id="ng-desc"></label>
+          <div><button id="ng-save">Criar</button> <button class="ghost" id="ng-cancel">Cancelar</button></div>
+        </div>
+        <div id="ng-msg" class="msg"></div>
+      </div>
+      <div id="group-members" class="panel hidden"></div>
+      <table>
+        <thead><tr><th>Grupo</th><th>Membros</th><th>Com 2FA</th><th>Cobertura</th><th></th></tr></thead>
+        <tbody id="groups-body"><tr><td colspan="5" style="color:var(--muted)">A carregar…</td></tr></tbody>
+      </table>
+      <div id="groups-msg" class="msg"></div>
+    </section>
+
+    <!-- Relatórios -->
+    <section id="v-reports" class="view hidden">
+      <div class="toolbar">
+        <h1 style="margin:0">Relatórios</h1>
+        <button id="csv-btn">Descarregar CSV de utilizadores</button>
+      </div>
+      <div class="stats">
+        <div class="card stat"><div class="n" id="r-total">–</div><div class="l">Utilizadores</div></div>
+        <div class="card stat"><div class="n" id="r-cov">–</div><div class="l">Cobertura 2FA</div></div>
+        <div class="card stat"><div class="n" id="r-without">–</div><div class="l">Sem 2FA</div></div>
+        <div class="card stat"><div class="n" id="r-nophone">–</div><div class="l">Sem telemóvel</div></div>
+      </div>
+      <h2>Cobertura por grupo</h2>
+      <table>
+        <thead><tr><th>Grupo</th><th>Membros</th><th>Com 2FA</th><th>Sem 2FA</th><th>Cobertura</th></tr></thead>
+        <tbody id="reports-body"><tr><td colspan="5" style="color:var(--muted)">A carregar…</td></tr></tbody>
+      </table>
+      <div id="reports-msg" class="msg"></div>
+
+      <h2 style="margin-top:24px">Registos de autenticação</h2>
+      <div class="row" style="margin-bottom:12px">
+        <label>Resultado
+          <select id="ev-result" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)">
+            <option value="">Todos</option><option value="fail">Falhas</option><option value="ok">Sucessos</option>
+            <option value="locked">Bloqueios</option><option value="challenge">Pedidos de código</option>
+          </select></label>
+        <label>Origem
+          <select id="ev-kind" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)">
+            <option value="">Todas</option><option value="radius">RADIUS (VPN)</option>
+            <option value="web">Autoatendimento</option><option value="sms">SMS</option><option value="sync">Sincronização AD</option>
+          </select></label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="ghost" id="ev-refresh">Atualizar</button>
+          <button class="ghost" id="ev-new">Só novos desde agora</button>
+          <button class="ghost" id="ev-all">Mostrar tudo</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Data/hora</th><th>Origem</th><th>Resultado</th><th>Utilizador</th><th>IP</th><th>Motivo</th></tr></thead>
+        <tbody id="events-body"><tr><td colspan="6" style="color:var(--muted)">A carregar…</td></tr></tbody>
+      </table>
+    </section>
+
+    <!-- Fontes de identidade -->
+    <section id="v-idp" class="view hidden">
+      <h1>Fontes de identidade</h1>
+      <div class="card">
+        <h2>Active Directory (LDAPS)</h2>
+        <div id="idp-status" style="font-size:14px;line-height:1.8">A carregar…</div>
+        <p style="margin-top:12px">A palavra-passe da conta de serviço é definida no ambiente do servidor e não aparece aqui.</p>
+        <div class="row" style="margin-top:8px">
+          <button id="idp-test">Testar ligação</button>
+          <button class="ghost" data-go="users">Sincronizar utilizadores</button>
+        </div>
+        <div id="idp-msg" class="msg"></div>
+      </div>
+    </section>
+
+    <!-- Aplicações (RADIUS) -->
+    <section id="v-apps" class="view hidden">
+      <div class="toolbar">
+        <h1 style="margin:0">Aplicações (RADIUS)</h1>
+        <button id="app-new-btn">+ Nova aplicação</button>
+      </div>
+      <p style="color:var(--muted);font-size:14px">Equipamentos autorizados a pedir autenticação ao MFA (FortiGate, routers, etc.). O IP é o endereço de origem do equipamento. O segredo tem de ser igual ao configurado no equipamento.</p>
+      <div id="app-panel" class="panel hidden">
+        <h2>Nova aplicação</h2>
+        <div class="row">
+          <label>Nome<input id="app-name" placeholder="FortiGate Sede"></label>
+          <label>IP do equipamento<input id="app-ip" placeholder="10.1.30.254"></label>
+          <label>Segredo partilhado (mín. 12)<input id="app-secret" type="password" autocomplete="new-password"></label>
+          <label>Modo<select id="app-mode" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)">
+            <option value="challenge">Desafio — SSL VPN do FortiGate</option>
+            <option value="single">Uma etapa — IPsec (palavra-passe+código)</option>
+          </select></label>
+          <div><button id="app-save">Criar</button> <button class="ghost" id="app-cancel">Cancelar</button></div>
+        </div>
+        <div id="app-msg" class="msg"></div>
+      </div>
+      <table>
+        <thead><tr><th>Nome</th><th>IP</th><th>Segredo</th><th>Modo</th><th></th></tr></thead>
+        <tbody id="apps-body"><tr><td colspan="5" style="color:var(--muted)">A carregar…</td></tr></tbody>
+      </table>
+      <div id="apps-msg" class="msg"></div>
+    </section>
+
+    <!-- Agente Windows (download) -->
+    <section id="v-agent" class="view hidden">
+      <div class="toolbar">
+        <h1 style="margin:0">Agente de logon Windows</h1>
+      </div>
+      <p style="color:var(--muted);font-size:14px">Credential Provider para Windows Server e clientes: o utilizador escreve a palavra-passe AD, escolhe o método (aplicação de autenticação, SMS ou pergunta de segurança) e confirma o código ou a resposta.</p>
+      <div class="panel">
+        <h2>Descarregar</h2>
+        <p style="color:var(--muted);font-size:14px">Instalador (.exe) para Windows Server ou cliente. Execute-o como Administrador e indique o servidor MFA e a chave do agente (LOGON_AGENT_KEY no servidor). A chave não vem incluída no instalador.</p>
+        <button id="agent-download-btn">Descarregar instalador do agente (.exe)</button>
+        <div id="agent-msg" class="msg"></div>
+      </div>
+    </section>
+
+    <!-- Políticas -->
+    <section id="v-policies" class="view hidden">
+      <h1>Políticas</h1>
+      <div class="card">
+        <h2>Métodos de segundo fator permitidos</h2>
+        <p style="color:var(--muted);font-size:14px">A app de autenticação (Google Authenticator, Microsoft Authenticator) está sempre permitida. Desativar um método impede o seu uso no login VPN e na página de autoatendimento.</p>
+        <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="pol-sms" style="width:auto"> SMS (código enviado por mensagem)</label>
+        <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="pol-sq" style="width:auto"> Perguntas de segurança (último recurso)</label>
+        <div class="row" style="margin-top:8px"><button id="pol-save">Guardar</button></div>
+        <div id="pol-msg" class="msg"></div>
+      </div>
+    </section>
+
+    <!-- Provedor SMS personalizado -->
+    <section id="v-custom-sms" class="view hidden">
+      <h1>Provedor SMS personalizado</h1>
+      <div class="card">
+        <p style="color:var(--muted);font-size:14px">Ligue o gateway SMS (ex.: GetaWay) sem editar o servidor. O URL tem de usar HTTPS. No modelo de envio, <code>{to}</code>, <code>{message}</code> e <code>{sender}</code> são substituídos pelos valores reais.</p>
+        <div id="sms-status" style="margin-bottom:12px;font-size:14px"></div>
+        <label>URL do gateway<input id="sms-url" placeholder="https://api.gateway.exemplo/sms/send"></label>
+        <div class="row">
+          <label>Cabeçalho de autenticação<input id="sms-auth-header" placeholder="Authorization"></label>
+          <label>Valor do cabeçalho<input id="sms-auth-value" placeholder="Bearer {token}"></label>
+        </div>
+        <div class="row">
+          <label>Token / chave API<input id="sms-token" type="password" autocomplete="new-password" placeholder="(deixar em branco para manter)"></label>
+          <label>Remetente (sender)<input id="sms-sender" placeholder="UCALL"></label>
+        </div>
+        <label>Método de envio
+          <select id="sms-method" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)">
+            <option value="POST_JSON">POST (JSON)</option>
+            <option value="POST_FORM">POST (formulário)</option>
+            <option value="GET">GET (parâmetros no URL)</option>
+          </select>
+        </label>
+        <p style="color:var(--muted);font-size:13px;margin:8px 0">Parâmetros do pedido. Use <code>##phone##</code> para o destino, <code>##message##</code> para a mensagem, <code>##sender##</code> para o remetente e <code>{token}</code> para a chave (o valor real vai no campo Token, e não aparece aqui).</p>
+        <div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" id="sms-param-add">+</button><button type="button" class="ghost" id="sms-param-del">−</button></div>
+        <div id="sms-params"></div>
+        <div class="row" style="margin-top:8px"><button id="sms-save">Guardar</button></div>
+        <div id="sms-msg" class="msg"></div>
+      </div>
+      <div class="card">
+        <h2>Testar envio</h2>
+        <div class="row">
+          <label>Número de destino (+244...)<input id="sms-test-to" placeholder="+244900000000"></label>
+          <div><button id="sms-test">Enviar SMS de teste</button></div>
+        </div>
+        <div id="sms-test-msg" class="msg"></div>
+      </div>
+    </section>
+
+    <!-- Placeholders -->
+    <section id="v-soon" class="view hidden">
+      <h1 id="soon-title"></h1>
+      <div class="card"><p style="color:var(--muted)">Esta secção ainda não está disponível nesta versão.</p></div>
+    </section>
+  </main>
+</div>
+
+<script>
+(() => {
+  const KEY_STORE = "mfa-admin-key";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  const getKey = () => { try { return sessionStorage.getItem(KEY_STORE) || ""; } catch { return ""; } };
+  const setKey = (k) => { try { k ? sessionStorage.setItem(KEY_STORE, k) : sessionStorage.removeItem(KEY_STORE); } catch {} };
+
+  async function api(method, path, body) {
+    const opts = { method, headers: { "X-API-Key": getKey() } };
+    if (body !== undefined) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    const r = await fetch(path, opts);
+    if (r.status === 204) return null;
+    let data = null;
+    try { data = await r.json(); } catch {}
+    if (!r.ok) {
+      const detail = data && data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : `Erro ${r.status}`;
+      const err = new Error(detail); err.status = r.status; throw err;
+    }
+    return data;
+  }
+
+  // ---------- sessão ----------
+  function showLogin(msg) {
+    $("app").classList.add("hidden");
+    $("login").classList.remove("hidden");
+    $("login-msg").textContent = msg || "";
+    $("session").innerHTML = "";
+  }
+  async function enter() {
+    const key = $("key-input").value.trim();
+    if (!key) return;
+    setKey(key);
+    try {
+      await api("GET", "/users");
+      $("login").classList.add("hidden");
+      $("app").classList.remove("hidden");
+      $("session").innerHTML = '<button class="ghost" id="logout">Terminar sessão</button>';
+      $("logout").onclick = () => { setKey(""); showLogin(""); };
+      route();
+    } catch (e) {
+      setKey("");
+      $("login-msg").textContent = e.status === 401 ? "Chave inválida." :
+        e.status === 503 ? "ADMIN_API_KEY não está configurada no servidor." : e.message;
+    }
+  }
+  $("login-btn").onclick = enter;
+  $("key-input").addEventListener("keydown", e => { if (e.key === "Enter") enter(); });
+
+  // ---------- navegação ----------
+  const TITLES = { idp:"Fontes de identidade", apps:"Aplicações", policies:"Políticas", radius:"RADIUS / VPN",
+                   groups:"Grupos", reports:"Relatórios" };
+  function show(view) {
+    document.querySelectorAll(".view").forEach(v => v.classList.add("hidden"));
+    document.querySelectorAll("nav a").forEach(a => a.classList.toggle("active", a.dataset.view === view));
+    const implemented = ["dashboard","start","twofa","radius","users","groups","reports","idp","apps","policies","custom-sms","agent"];
+    if (implemented.includes(view)) {
+      $("v-" + view).classList.remove("hidden");
+    } else {
+      $("soon-title").textContent = TITLES[view] || view;
+      $("v-soon").classList.remove("hidden");
+    }
+    if (view === "dashboard") loadDashboard();
+    if (view === "users") loadUsers();
+    if (view === "groups") loadGroups();
+    if (view === "reports") loadReports();
+    if (view === "idp") loadIdp();
+    if (view === "apps") loadApps();
+    if (view === "policies") loadPolicies();
+    if (view === "custom-sms") loadSmsConfig();
+  }
+  function route() {
+    if (!getKey()) return showLogin("");
+    const view = (location.hash || "#dashboard").slice(1);
+    show(view);
+  }
+  window.addEventListener("hashchange", route);
+  document.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) location.hash = go.dataset.go;
+  });
+
+  // ---------- dashboard ----------
+  async function loadDashboard() {
+    try {
+      const users = await api("GET", "/users");
+      $("s-total").textContent = users.length;
+      $("s-totp").textContent = users.filter(u => u.totp_enabled).length;
+      $("s-none").textContent = users.filter(u => !u.totp_enabled).length;
+      $("s-sms").textContent = users.filter(u => u.sms_pending).length;
+    } catch (e) { if (e.status === 401) showLogin("Sessão inválida."); }
+  }
+
+  // ---------- utilizadores ----------
+  let users = [];
+  async function loadUsers() {
+    try {
+      users = await api("GET", "/users");
+      renderUsers();
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("users-msg").className = "msg err"; $("users-msg").textContent = e.message;
+    }
+  }
+  const pill = (on, yes, no) => `<span class="pill ${on ? "on" : "off"}">${on ? yes : no}</span>`;
+  function renderUsers() {
+    const q = ($("users-search").value || "").trim().toLowerCase();
+    const visible = q ? users.filter(u =>
+      [u.username, u.id, u.name, u.email, u.phone].some(v => (v || "").toLowerCase().includes(q))) : users;
+    if (!users.length) {
+      $("users-body").innerHTML = '<tr><td colspan="8" style="color:var(--muted)">Sem utilizadores. Clique em "Novo utilizador".</td></tr>';
+      return;
+    }
+    if (!visible.length) {
+      $("users-body").innerHTML = '<tr><td colspan="8" style="color:var(--muted)">Nenhum utilizador corresponde à pesquisa.</td></tr>';
+      return;
+    }
+    $("users-body").innerHTML = visible.map(u => `
+      <tr>
+        <td><strong>${esc(u.username)}</strong><div style="color:var(--muted);font-size:12px">${esc(u.id)}</div></td>
+        <td>${esc(u.name || "—")}</td>
+        <td>${esc(u.email || "—")}</td>
+        <td>${esc(u.phone || "—")}</td>
+        <td>${pill(u.totp_enabled, "Ativo", "Inativo")}</td>
+        <td>${u.recovery_codes_left}</td>
+        <td>${u.sms_pending ? pill(true, "Pendente", "") : "—"}</td>
+        <td><div class="actions">
+          <button class="ghost" data-act="totp" data-id="${esc(u.id)}">${u.totp_enabled ? "Reativar TOTP" : "Ativar TOTP"}</button>
+          <button class="ghost" data-act="sms" data-id="${esc(u.id)}" ${u.phone ? "" : "disabled"}>Enviar SMS</button>
+          <button class="ghost" data-act="sq" data-id="${esc(u.id)}">Perguntas (${u.security_questions})</button>
+          <button class="ghost" data-act="edit" data-id="${esc(u.id)}">Editar</button>
+          <button class="danger" data-act="del" data-id="${esc(u.id)}">Apagar</button>
+        </div></td>
+      </tr>`).join("");
+  }
+
+  $("users-search").addEventListener("input", renderUsers);
+
+  $("ad-sync-btn").onclick = async () => {
+    const btn = $("ad-sync-btn");
+    btn.disabled = true;
+    $("users-msg").className = "msg"; $("users-msg").textContent = "A sincronizar com o AD…";
+    try {
+      const r = await api("POST", "/directory/sync");
+      $("users-msg").className = "msg ok";
+      $("users-msg").textContent =
+        `AD: ${r.read_from_directory} lidos · ${r.created} criados · ${r.updated} atualizados · ` +
+        `${r.unchanged} sem alterações · ${r.not_in_directory} sem correspondência no AD`;
+      loadUsers();
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("users-msg").className = "msg err"; $("users-msg").textContent = e.message;
+    } finally { btn.disabled = false; }
+  };
+
+  $("new-user-btn").onclick = () => { $("new-user-panel").classList.toggle("hidden"); $("nu-msg").textContent = ""; };
+  $("nu-cancel").onclick = () => $("new-user-panel").classList.add("hidden");
+  $("nu-save").onclick = async () => {
+    const body = { id: $("nu-id").value.trim(), username: $("nu-username").value.trim(),
+                   phone: $("nu-phone").value.trim() || null };
+    try {
+      await api("POST", "/users", body);
+      ["nu-id","nu-username","nu-phone"].forEach(id => $(id).value = "");
+      $("new-user-panel").classList.add("hidden");
+      loadUsers();
+    } catch (e) { $("nu-msg").className = "msg err"; $("nu-msg").textContent = e.message; }
+  };
+
+  $("users-body").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const id = btn.dataset.id, act = btn.dataset.act;
+    const msg = (text, ok) => { $("users-msg").className = "msg " + (ok ? "ok" : "err"); $("users-msg").textContent = text; };
+    try {
+      if (act === "del") {
+        if (!confirm(`Apagar o utilizador ${id}? Esta ação não se pode desfazer.`)) return;
+        await api("DELETE", `/users/${encodeURIComponent(id)}`);
+        msg("Utilizador apagado.", true);
+        loadUsers();
+      } else if (act === "edit") {
+        const u = users.find(x => x.id === id);
+        const username = prompt("Nome de utilizador:", u.username);
+        if (username === null) return;
+        const phone = prompt("Telemóvel (vazio para remover):", u.phone || "");
+        if (phone === null) return;
+        await api("PATCH", `/users/${encodeURIComponent(id)}`, { username, phone: phone.trim() || null });
+        msg("Utilizador atualizado.", true);
+        loadUsers();
+      } else if (act === "sq") {
+        showSecurityPanel(id);
+      } else if (act === "sms") {
+        await api("POST", `/users/${encodeURIComponent(id)}/sms/send`);
+        msg("SMS enviado. O utilizador deve introduzir o código recebido.", true);
+        loadUsers();
+      } else if (act === "totp") {
+        const d = await api("POST", `/users/${encodeURIComponent(id)}/totp/enroll`);
+        showTotpPanel(id, d);
+      }
+    } catch (err) { msg(err.message, false); }
+  });
+
+  function showSecurityPanel(id) {
+    const p = $("totp-panel");
+    p.classList.remove("hidden");
+    const u = users.find(x => x.id === id);
+    const field = (n, label) => `<label>${label}<input id="${n}" autocomplete="off"></label>`;
+    p.innerHTML = `
+      <h2>Perguntas de segurança — ${esc(u ? u.username : id)}</h2>
+      <p style="color:var(--muted);font-size:14px">Entre 2 e 5 perguntas. Usadas como segundo fator só quando o utilizador não tem TOTP nem telemóvel. As respostas não são mostradas depois de guardadas.</p>
+      <div class="row">${field("sq1q","Pergunta 1")}${field("sq1a","Resposta 1")}</div>
+      <div class="row">${field("sq2q","Pergunta 2")}${field("sq2a","Resposta 2")}</div>
+      <div class="row">${field("sq3q","Pergunta 3 (opcional)")}${field("sq3a","Resposta 3")}</div>
+      <div class="row">
+        <div><button id="sq-save">Guardar</button>
+             <button class="danger" id="sq-clear">Remover perguntas</button>
+             <button class="ghost" id="sq-close">Fechar</button></div>
+      </div>
+      <div id="sq-msg" class="msg"></div>`;
+    $("sq-close").onclick = () => p.classList.add("hidden");
+    $("sq-save").onclick = async () => {
+      const questions = [];
+      for (const n of ["1", "2", "3"]) {
+        const q = $("sq" + n + "q").value.trim(), a = $("sq" + n + "a").value;
+        if (q || a) questions.push({ question: q, answer: a });
+      }
+      try {
+        await api("PUT", `/users/${encodeURIComponent(id)}/security-questions`, { questions });
+        $("sq-msg").className = "msg ok"; $("sq-msg").textContent = "Perguntas guardadas.";
+        loadUsers();
+      } catch (e) { $("sq-msg").className = "msg err"; $("sq-msg").textContent = e.message; }
+    };
+    $("sq-clear").onclick = async () => {
+      if (!confirm("Remover as perguntas de segurança deste utilizador?")) return;
+      try {
+        await api("DELETE", `/users/${encodeURIComponent(id)}/security-questions`);
+        $("sq-msg").className = "msg ok"; $("sq-msg").textContent = "Perguntas removidas.";
+        loadUsers();
+      } catch (e) { $("sq-msg").className = "msg err"; $("sq-msg").textContent = e.message; }
+    };
+    p.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function showTotpPanel(id, d) {
+    const p = $("totp-panel");
+    p.classList.remove("hidden");
+    p.innerHTML = `
+      <h2>Ativar TOTP — ${esc(id)}</h2>
+      <p style="color:var(--muted);font-size:14px">Adicione esta conta no Google Authenticator ou no Microsoft Authenticator (em "+", escolha conta com chave/código de configuração) e introduza o código de 6 dígitos que a app mostra.</p>
+      <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:10px">
+        <img src="${esc(d.qr_data_uri)}" alt="QR code para a app de autenticação" width="200" height="200" style="background:#fff;border-radius:8px;padding:6px;border:1px solid var(--line)">
+        <div style="font-size:14px;color:var(--muted);max-width:340px">
+          Leia este QR code no Google Authenticator ou no Microsoft Authenticator (botão "+" → ler QR code).
+          Se não conseguir ler, introduza o segredo abaixo manualmente, como "chave de configuração".
+        </div>
+      </div>
+      <label>Segredo<code>${esc(d.secret)}</code></label>
+      <label>URI otpauth<code>${esc(d.otpauth_uri)}</code></label>
+      <div class="row">
+        <label>Código da app<input id="totp-code" inputmode="numeric" maxlength="6"></label>
+        <div><button id="totp-confirm">Confirmar</button> <button class="ghost" id="totp-close">Fechar</button></div>
+      </div>
+      <div id="totp-msg" class="msg"></div>`;
+    $("totp-close").onclick = () => p.classList.add("hidden");
+    $("totp-confirm").onclick = async () => {
+      try {
+        const r = await api("POST", `/users/${encodeURIComponent(id)}/totp/confirm`, { code: $("totp-code").value.trim() });
+        p.innerHTML = `
+          <h2>TOTP ativo — ${esc(id)}</h2>
+          <p style="color:var(--muted);font-size:14px">Guarde estes códigos de recuperação. Só são mostrados agora.</p>
+          <p><code>${r.recovery_codes.map(esc).join("&nbsp; ")}</code></p>
+          <button class="ghost" id="totp-close2">Fechar</button>`;
+        $("totp-close2").onclick = () => p.classList.add("hidden");
+        loadUsers();
+      } catch (err) { $("totp-msg").className = "msg err"; $("totp-msg").textContent = err.message; }
+    };
+    p.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ---------- grupos ----------
+  let groups = [];
+  let selectedGroup = null;
+  async function loadGroups() {
+    try {
+      [groups, users] = await Promise.all([api("GET", "/groups"), api("GET", "/users")]);
+      renderGroups();
+      if (selectedGroup) renderMembers(selectedGroup);
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("groups-msg").className = "msg err"; $("groups-msg").textContent = e.message;
+    }
+  }
+  function renderGroups() {
+    if (!groups.length) {
+      $("groups-body").innerHTML = '<tr><td colspan="5" style="color:var(--muted)">Sem grupos. Clique em "Novo grupo".</td></tr>';
+      return;
+    }
+    $("groups-body").innerHTML = groups.map(g => `
+      <tr>
+        <td><strong>${esc(g.name)}</strong><div style="color:var(--muted);font-size:12px">${esc(g.description || "")}</div></td>
+        <td>${g.members.length}</td>
+        <td>${g.with_2fa}</td>
+        <td>${g.coverage_percent}%</td>
+        <td><div class="actions">
+          <button class="ghost" data-gact="members" data-id="${esc(g.id)}">Membros</button>
+          <button class="ghost" data-gact="rename" data-id="${esc(g.id)}">Editar</button>
+          <button class="danger" data-gact="del" data-id="${esc(g.id)}">Apagar</button>
+        </div></td>
+      </tr>`).join("");
+  }
+  $("new-group-btn").onclick = () => { $("new-group-panel").classList.toggle("hidden"); $("ng-msg").textContent = ""; };
+  $("ng-cancel").onclick = () => $("new-group-panel").classList.add("hidden");
+  $("ng-save").onclick = async () => {
+    try {
+      await api("POST", "/groups", { name: $("ng-name").value.trim(), description: $("ng-desc").value.trim() });
+      $("ng-name").value = ""; $("ng-desc").value = "";
+      $("new-group-panel").classList.add("hidden");
+      loadGroups();
+    } catch (e) { $("ng-msg").className = "msg err"; $("ng-msg").textContent = e.message; }
+  };
+  function renderMembers(gid) {
+    const g = groups.find(x => x.id === gid);
+    if (!g) { $("group-members").classList.add("hidden"); selectedGroup = null; return; }
+    selectedGroup = gid;
+    const p = $("group-members");
+    p.classList.remove("hidden");
+    const nameOf = id => (users.find(u => u.id === id) || { username: id }).username;
+    const candidates = users.filter(u => !g.members.includes(u.id));
+    p.innerHTML = `
+      <h2>Membros — ${esc(g.name)}</h2>
+      <div class="row">
+        <label>Adicionar utilizador
+          <select id="gm-select" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--text)">
+            ${candidates.map(u => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join("")}
+          </select>
+        </label>
+        <div><button id="gm-add" ${candidates.length ? "" : "disabled"}>Adicionar</button>
+             <button class="ghost" id="gm-close">Fechar</button></div>
+      </div>
+      <p style="margin:12px 0 6px;color:var(--muted);font-size:13px">Membros atuais</p>
+      ${g.members.length ? g.members.map(id => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)">
+          <span>${esc(nameOf(id))}</span>
+          <button class="ghost" data-remove="${esc(id)}">Remover</button>
+        </div>`).join("") : '<p style="color:var(--muted);font-size:14px">Sem membros.</p>'}
+      <div id="gm-msg" class="msg"></div>`;
+    $("gm-close").onclick = () => { p.classList.add("hidden"); selectedGroup = null; };
+    $("gm-add").onclick = async () => {
+      try {
+        await api("POST", `/groups/${encodeURIComponent(gid)}/members`, { user_id: $("gm-select").value });
+        loadGroups();
+      } catch (e) { $("gm-msg").className = "msg err"; $("gm-msg").textContent = e.message; }
+    };
+    p.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => {
+      try {
+        await api("DELETE", `/groups/${encodeURIComponent(gid)}/members/${encodeURIComponent(b.dataset.remove)}`);
+        loadGroups();
+      } catch (e) { $("gm-msg").className = "msg err"; $("gm-msg").textContent = e.message; }
+    });
+  }
+  $("groups-body").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-gact]");
+    if (!btn) return;
+    const id = btn.dataset.id, act = btn.dataset.gact;
+    const g = groups.find(x => x.id === id);
+    const msg = (text, ok) => { $("groups-msg").className = "msg " + (ok ? "ok" : "err"); $("groups-msg").textContent = text; };
+    try {
+      if (act === "members") {
+        renderMembers(id);
+      } else if (act === "rename") {
+        const name = prompt("Nome do grupo:", g.name);
+        if (name === null) return;
+        const description = prompt("Descrição:", g.description || "");
+        if (description === null) return;
+        await api("PATCH", `/groups/${encodeURIComponent(id)}`, { name, description });
+        msg("Grupo atualizado.", true);
+        loadGroups();
+      } else if (act === "del") {
+        if (!confirm(`Apagar o grupo "${g.name}"? Os utilizadores não são apagados.`)) return;
+        await api("DELETE", `/groups/${encodeURIComponent(id)}`);
+        if (selectedGroup === id) { selectedGroup = null; $("group-members").classList.add("hidden"); }
+        msg("Grupo apagado.", true);
+        loadGroups();
+      }
+    } catch (err) { msg(err.message, false); }
+  });
+
+  // ---------- registos de autenticação ----------
+  const RESULT_STYLE = {
+    ok: ["on", "Sucesso"], fail: ["off", "Falha"], locked: ["off", "Bloqueado"], challenge: ["on", "Pedido de código"],
+  };
+  const KIND_NAME = { radius: "RADIUS (VPN)", web: "Autoatendimento", sms: "SMS", sync: "Sincronização AD" };
+  async function loadEvents() {
+    const params = new URLSearchParams({ limit: "100" });
+    if ($("ev-result").value) params.set("result", $("ev-result").value);
+    if ($("ev-kind").value) params.set("kind", $("ev-kind").value);
+    if (eventsSince) params.set("since", eventsSince);
+    try {
+      const rows = await api("GET", "/events?" + params.toString());
+      $("events-body").innerHTML = rows.length ? rows.map(r => {
+        const [cls, label] = RESULT_STYLE[r.result] || ["off", r.result];
+        const when = new Date(r.ts).toLocaleString("pt-PT");
+        return `<tr>
+          <td>${esc(when)}</td>
+          <td>${esc(KIND_NAME[r.kind] || r.kind)}</td>
+          <td>${pill(cls === "on", label, label)}</td>
+          <td>${esc(r.username || "—")}</td>
+          <td><code>${esc(r.source || "—")}</code></td>
+          <td style="font-size:13px">${esc(r.detail || "")}</td>
+        </tr>`;
+      }).join("") : '<tr><td colspan="6" style="color:var(--muted)">Sem registos para este filtro.</td></tr>';
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("events-body").innerHTML = `<tr><td colspan="6" class="msg err">${esc(e.message)}</td></tr>`;
+    }
+  }
+  $("ev-result").onchange = loadEvents;
+  $("ev-kind").onchange = loadEvents;
+  // "só novos" esconde os registos anteriores à marcação, sem apagar nada
+  let eventsSince = null;
+  $("ev-refresh").onclick = loadEvents;
+  $("ev-new").onclick = () => {
+    eventsSince = new Date().toISOString().slice(0, 19) + "+00:00";
+    loadEvents();
+  };
+  $("ev-all").onclick = () => { eventsSince = null; loadEvents(); };
+
+  // ---------- relatórios ----------
+  async function loadReports() {
+    try {
+      const s = await api("GET", "/reports/summary");
+      $("r-total").textContent = s.users_total;
+      $("r-cov").textContent = s.coverage_percent + "%";
+      $("r-without").textContent = s.users_without_2fa;
+      $("r-nophone").textContent = s.users_without_phone;
+      $("reports-body").innerHTML = s.groups.length ? s.groups.map(g => `
+        <tr><td>${esc(g.name)}</td><td>${g.member_count}</td><td>${g.with_2fa}</td><td>${g.without_2fa}</td><td>${g.coverage_percent}%</td></tr>`).join("")
+        : '<tr><td colspan="5" style="color:var(--muted)">Sem grupos.</td></tr>';
+      $("reports-msg").textContent = "";
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("reports-msg").className = "msg err"; $("reports-msg").textContent = e.message;
+    }
+
+    loadEvents();
+  }
+  $("csv-btn").onclick = async () => {
+    try {
+      const r = await fetch("/reports/users.csv", { headers: { "X-API-Key": getKey() } });
+      if (!r.ok) throw new Error(`Erro ${r.status}`);
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = "utilizadores.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) { $("reports-msg").className = "msg err"; $("reports-msg").textContent = e.message; }
+  };
+
+  // ---------- agente Windows ----------
+  $("agent-download-btn").onclick = async () => {
+    const msg = $("agent-msg");
+    msg.className = "msg"; msg.textContent = "A preparar o pacote…";
+    try {
+      const r = await fetch("/agent/windows/package", { headers: { "X-API-Key": getKey() } });
+      if (!r.ok) {
+        let detail = `Erro ${r.status}`;
+        try { detail = (await r.json()).detail || detail; } catch {}
+        throw new Error(detail);
+      }
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url; a.download = "ucall-mfa-agente-setup.exe";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      msg.className = "msg ok"; msg.textContent = "Pacote descarregado.";
+    } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+  };
+
+  // ---------- fontes de identidade ----------
+  const yesNo = (ok, yes, no) => `<span class="pill ${ok ? "on" : "off"}">${ok ? yes : no}</span>`;
+  async function loadIdp() {
+    try {
+      const s = await api("GET", "/directory/status");
+      $("idp-status").innerHTML = `
+        <div>Servidor: <code>${esc(s.server_url || "não definido")}</code></div>
+        <div>Base DN: <code>${esc(s.base_dn || "não definido")}</code></div>
+        <div>Conta de serviço: <code>${esc(s.bind_dn || "não definida")}</code></div>
+        <div>Atributo do telemóvel: <code>${esc(s.phone_attr)}</code></div>
+        <div>Certificado da CA: ${s.ca_file ? yesNo(s.ca_file_exists, "encontrado", "não encontrado") : yesNo(false, "", "não definido")}</div>
+        <div>Palavra-passe da conta: ${yesNo(s.bind_password_set, "definida", "em falta")}</div>
+        <div>Estado: ${yesNo(s.configured, "configurado", "incompleto")}</div>`;
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("idp-status").textContent = e.message;
+    }
+  }
+  $("idp-test").onclick = async () => {
+    $("idp-msg").className = "msg"; $("idp-msg").textContent = "A testar a ligação…";
+    try {
+      await api("POST", "/directory/test");
+      $("idp-msg").className = "msg ok"; $("idp-msg").textContent = "Ligação ao AD OK.";
+    } catch (e) { $("idp-msg").className = "msg err"; $("idp-msg").textContent = e.message; }
+  };
+
+  // ---------- aplicações (RADIUS) ----------
+  let apps = [];
+  async function loadApps() {
+    try {
+      apps = await api("GET", "/nas");
+      $("apps-body").innerHTML = apps.length ? apps.map(a => `
+        <tr>
+          <td><strong>${esc(a.name)}</strong></td>
+          <td><code>${esc(a.ip)}</code></td>
+          <td>${a.secret_set ? yesNo(true, "definido", "") : "—"}</td>
+          <td>${a.mode === "single" ? "Uma etapa (IPsec)" : "Desafio (SSL VPN)"}</td>
+          <td><button class="danger" data-app-del="${esc(a.ip)}">Remover</button></td>
+        </tr>`).join("")
+        : '<tr><td colspan="4" style="color:var(--muted)">Sem aplicações. Clique em "Nova aplicação".</td></tr>';
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("apps-msg").className = "msg err"; $("apps-msg").textContent = e.message;
+    }
+  }
+  $("app-new-btn").onclick = () => { $("app-panel").classList.toggle("hidden"); $("app-msg").textContent = ""; };
+  $("app-cancel").onclick = () => $("app-panel").classList.add("hidden");
+  $("app-save").onclick = async () => {
+    try {
+      await api("POST", "/nas", { name: $("app-name").value.trim(), ip: $("app-ip").value.trim(), secret: $("app-secret").value, mode: $("app-mode").value });
+      ["app-name", "app-ip", "app-secret"].forEach(id => $(id).value = "");
+      $("app-mode").value = "challenge";
+      $("app-panel").classList.add("hidden");
+      $("apps-msg").className = "msg ok"; $("apps-msg").textContent = "Aplicação criada. O RADIUS passa a aceitá-la imediatamente.";
+      loadApps();
+    } catch (e) { $("app-msg").className = "msg err"; $("app-msg").textContent = e.message; }
+  };
+  $("apps-body").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-app-del]");
+    if (!btn) return;
+    if (!confirm(`Remover o equipamento ${btn.dataset.appDel}? Deixa de conseguir autenticar.`)) return;
+    try {
+      await api("DELETE", `/nas/${encodeURIComponent(btn.dataset.appDel)}`);
+      $("apps-msg").className = "msg ok"; $("apps-msg").textContent = "Aplicação removida.";
+      loadApps();
+    } catch (err) { $("apps-msg").className = "msg err"; $("apps-msg").textContent = err.message; }
+  });
+
+  // ---------- políticas ----------
+  async function loadPolicies() {
+    try {
+      const { policies } = await api("GET", "/policies");
+      $("pol-sms").checked = !!policies.allow_sms;
+      $("pol-sq").checked = !!policies.allow_security_questions;
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("pol-msg").className = "msg err"; $("pol-msg").textContent = e.message;
+    }
+  }
+  $("pol-save").onclick = async () => {
+    try {
+      await api("PATCH", "/policies", { allow_sms: $("pol-sms").checked, allow_security_questions: $("pol-sq").checked });
+      $("pol-msg").className = "msg ok"; $("pol-msg").textContent = "Políticas guardadas.";
+    } catch (e) { $("pol-msg").className = "msg err"; $("pol-msg").textContent = e.message; }
+  };
+
+  // ---------- provedor SMS personalizado ----------
+  async function loadSmsConfig() {
+    try {
+      const c = await api("GET", "/sms/config");
+      $("sms-url").value = c.url || "";
+      $("sms-auth-header").value = c.auth_header || "";
+      $("sms-auth-value").value = c.auth_value || "";
+      $("sms-sender").value = c.sender || "";
+      $("sms-method").value = c.method || "POST_JSON";
+      renderSmsParams(c.params && c.params.length ? c.params : [
+        { key: "Mensagem", value: "##message##" }, { key: "Destino", value: "##phone##" }]);
+      $("sms-status").innerHTML = `Estado: ${yesNo(c.active, "gateway próprio ativo", "a usar o gateway por omissão do servidor")} · Token: ${yesNo(c.token_set, "definido", "em falta")}`;
+    } catch (e) {
+      if (e.status === 401) return showLogin("Sessão inválida.");
+      $("sms-msg").className = "msg err"; $("sms-msg").textContent = e.message;
+    }
+  }
+  function renderSmsParams(list) {
+    $("sms-params").innerHTML = list.map(p => `
+      <div class="row" style="margin-bottom:6px">
+        <input class="sms-key" value="${esc(p.key)}" placeholder="Nome">
+        <input class="sms-val" value="${esc(p.value)}" placeholder="Valor">
+      </div>`).join("");
+  }
+  $("sms-param-add").onclick = () => {
+    const d = document.createElement("div");
+    d.className = "row"; d.style.marginBottom = "6px";
+    d.innerHTML = '<input class="sms-key" placeholder="Nome"><input class="sms-val" placeholder="Valor">';
+    $("sms-params").appendChild(d);
+  };
+  $("sms-param-del").onclick = () => {
+    const rows = $("sms-params").children;
+    if (rows.length) rows[rows.length - 1].remove();
+  };
+  $("sms-save").onclick = async () => {
+    const params = [...$("sms-params").children].map(row => ({
+      key: row.querySelector(".sms-key").value.trim(),
+      value: row.querySelector(".sms-val").value,
+    })).filter(p => p.key);
+    try {
+      await api("PUT", "/sms/config", {
+        url: $("sms-url").value.trim(),
+        token: $("sms-token").value || null,
+        sender: $("sms-sender").value.trim() || null,
+        auth_header: $("sms-auth-header").value.trim() || null,
+        auth_value: $("sms-auth-value").value.trim() || null,
+        method: $("sms-method").value,
+        params,
+      });
+      $("sms-token").value = "";
+      $("sms-msg").className = "msg ok"; $("sms-msg").textContent = "Configuração guardada.";
+      loadSmsConfig();
+    } catch (e) { $("sms-msg").className = "msg err"; $("sms-msg").textContent = e.message; }
+  };
+  $("sms-test").onclick = async () => {
+    $("sms-test-msg").className = "msg"; $("sms-test-msg").textContent = "A enviar…";
+    try {
+      const r = await api("POST", "/sms/test", { to: $("sms-test-to").value.trim() });
+      $("sms-test-msg").className = "msg ok";
+      $("sms-test-msg").textContent = "Pedido aceite pelo gateway. Resposta: " + (r.gateway_response || "(sem resposta)");
+    } catch (e) { $("sms-test-msg").className = "msg err"; $("sms-test-msg").textContent = e.message; }
+  };
+
+  // ---------- arranque ----------
+  if (getKey()) {
+    api("GET", "/users").then(() => {
+      $("app").classList.remove("hidden");
+      $("session").innerHTML = '<button class="ghost" id="logout">Terminar sessão</button>';
+      $("logout").onclick = () => { setKey(""); showLogin(""); };
+      route();
+    }).catch(() => showLogin(""));
+  } else {
+    showLogin("");
+  }
+})();
+</script>
+</body>
+</html>

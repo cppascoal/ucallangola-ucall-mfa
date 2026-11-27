@@ -1,0 +1,21 @@
+[Unit]
+Description=UCALL MFA (consola, API e RADIUS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ucall-mfa
+Group=ucall-mfa
+WorkingDirectory=/opt/ucall-mfa
+EnvironmentFile=/etc/ucall-mfa/ucall-mfa.env
+ExecStart=/opt/ucall-mfa/venv/bin/python /opt/ucall-mfa/mfa_launcher.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/ucall-mfa
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
