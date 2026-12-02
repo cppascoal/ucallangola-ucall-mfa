@@ -166,8 +166,26 @@
         <h1 style="margin:0">Utilizadores</h1>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="ghost" id="ad-sync-btn">Sincronizar com AD</button>
+          <button class="ghost" id="import-btn">Importar de Excel</button>
           <button id="new-user-btn">+ Novo utilizador</button>
         </div>
+      </div>
+
+      <div id="import-panel" class="panel hidden">
+        <h2>Importar utilizadores de um ficheiro</h2>
+        <p style="color:var(--muted);font-size:14px;margin:4px 0 12px">
+          Carrega um <strong>.xlsx</strong> (Excel) ou <strong>.csv</strong> com uma linha por utilizador.
+          A 1ª linha deve ter os cabeçalhos: <code>Utilizador</code>, <code>Telemovel</code>
+          e, opcionalmente, <code>Nome</code> e <code>Email</code>.
+          Os utilizadores que já existem são atualizados; os novos são criados.
+        </p>
+        <div class="row" style="align-items:center">
+          <input id="import-file" type="file" accept=".xlsx,.csv">
+          <button id="import-run">Importar</button>
+          <button class="ghost" id="import-cancel">Cancelar</button>
+          <a href="#" id="import-template" style="font-size:14px">Descarregar modelo</a>
+        </div>
+        <div id="import-msg" class="msg"></div>
       </div>
 
       <div id="new-user-panel" class="panel hidden">
@@ -526,6 +544,66 @@
     } catch (e) {
       if (e.status === 401) return showLogin("Sessão inválida.");
       $("users-msg").className = "msg err"; $("users-msg").textContent = e.message;
+    } finally { btn.disabled = false; }
+  };
+
+  // ---------- importação de Excel/CSV ----------
+  $("import-btn").onclick = () => {
+    $("import-panel").classList.toggle("hidden");
+    $("import-msg").textContent = "";
+  };
+  $("import-cancel").onclick = () => $("import-panel").classList.add("hidden");
+
+  $("import-template").onclick = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await fetch("/users/import/template.csv", { headers: { "X-API-Key": getKey() } });
+      if (!r.ok) throw new Error("Erro " + r.status);
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "modelo_utilizadores.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      $("import-msg").className = "msg err"; $("import-msg").textContent = err.message;
+    }
+  };
+
+  $("import-run").onclick = async () => {
+    const input = $("import-file");
+    const file = input.files && input.files[0];
+    if (!file) {
+      $("import-msg").className = "msg err";
+      $("import-msg").textContent = "Escolhe um ficheiro .xlsx ou .csv primeiro.";
+      return;
+    }
+    const btn = $("import-run");
+    btn.disabled = true;
+    $("import-msg").className = "msg"; $("import-msg").textContent = "A importar…";
+    try {
+      const r = await fetch("/users/import?filename=" + encodeURIComponent(file.name), {
+        method: "POST",
+        headers: { "X-API-Key": getKey(), "Content-Type": "application/octet-stream" },
+        body: file,
+      });
+      let data = null;
+      try { data = await r.json(); } catch {}
+      if (!r.ok) {
+        if (r.status === 401) return showLogin("Sessão inválida.");
+        throw new Error(data && data.detail ? data.detail : "Erro " + r.status);
+      }
+      const warns = (data.warnings || []);
+      $("import-msg").className = warns.length ? "msg" : "msg ok";
+      let txt = `${data.read_from_directory} lidos · ${data.created} criados · ` +
+                `${data.updated} atualizados · ${data.unchanged} sem alterações.`;
+      if (warns.length) txt += " Avisos: " + warns.slice(0, 10).join(" ") +
+                               (warns.length > 10 ? ` (+${warns.length - 10})` : "");
+      $("import-msg").textContent = txt;
+      input.value = "";
+      loadUsers();
+    } catch (e) {
+      $("import-msg").className = "msg err"; $("import-msg").textContent = e.message;
     } finally { btn.disabled = false; }
   };
 

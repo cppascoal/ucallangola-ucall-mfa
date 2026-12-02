@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from .ad_sync import DirectoryError, directory_from_env, directory_status_from_env, sync_users
+from .bulk_import import ImportError_, parse_records
 from .mfa import MfaError, MfaService, NotFound, User
 from .primary import primary_from_env
 from .qr import qr_svg_data_uri
@@ -178,6 +179,47 @@ def update_user(user_id: str, body: UserUpdate, svc: MfaService = Depends(get_se
 def delete_user(user_id: str, svc: MfaService = Depends(get_service)):
     _translate(lambda: svc.delete_user(user_id))
     return Response(status_code=204)
+
+
+# ---------- importação em massa (.xlsx / .csv) ----------
+@app.get("/users/import/template.csv", dependencies=[Depends(require_api_key)])
+def import_template():
+    content = (
+        "Utilizador;Telemovel;Nome;Email\n"
+        "joao.silva;923456789;Joao Silva;joao.silva@ucall.co.ao\n"
+        "maria.costa;924000111;Maria Costa;maria.costa@ucall.co.ao\n"
+    )
+    return Response(
+        content=content, media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=modelo_utilizadores.csv"})
+
+
+@app.post("/users/import", dependencies=[Depends(require_api_key)])
+async def import_users(request: Request, filename: str = "",
+                       svc: MfaService = Depends(get_service)):
+    """Cria/atualiza utilizadores a partir de um .xlsx ou .csv.
+
+    O ficheiro vai no corpo bruto do pedido; o nome vem no parâmetro `filename`
+    (para detetar a extensão). Reutiliza `sync_users` (cria os que faltam,
+    atualiza telemóvel/nome/email dos existentes)."""
+    data = await request.body()
+    if not data:
+        raise HTTPException(status_code=400, detail="Ficheiro vazio.")
+    try:
+        records, warnings = parse_records(filename, data)
+    except ImportError_ as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    try:
+        result = sync_users(svc, records)
+    except MfaError as exc:
+        svc.log_event("import", "fail", None, None, str(exc))
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    result["warnings"] = warnings
+    svc.log_event(
+        "import", "ok", None, None,
+        f"ficheiro '{filename or '?'}': lidos {result['read_from_directory']}, "
+        f"criados {result['created']}, atualizados {result['updated']}")
+    return result
 
 
 # ---------- fontes de identidade (AD) ----------
